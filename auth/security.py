@@ -4,9 +4,9 @@ import bcrypt
 from jose import JWTError, jwt
  
 try:
-    from app.config import settings
+    from app.auth.config import settings
 except ModuleNotFoundError:  # pragma: no cover - compatibility for running from the project root
-    from config import settings
+    from auth.config import settings
  
 _MAX_BCRYPT_BYTES = 72
  
