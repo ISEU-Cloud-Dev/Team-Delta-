@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administración de Notificaciones</title>
+  <link rel="stylesheet" href="style.css" />
+ />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>Notificaciones</h1>
+      <button id="btn-new" class="btn btn-primary">+ Nueva notificación</button>
+    </header>
+
+    <div id="alert-box" class="Alert hidden"></div>
+
+    <section class="filters">
+      <label for="filter-status">Filtrar por estado:</label>
+      <select id="filter-status">
+        <option value="">Todas</option>
+        <option value="pending">Pendiente</option>
+        <option value="executed">Ejecutada</option>
+        <option value="cancelled">Cancelada</option>
+        <option value="error">Error</option>
+      </select>
+      <button id="btn-refresh" class="btn btn-secondary">Actualizar</button>
+    </section>
+
+    <section id="list-section">
+      <table class="notifications-table">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Mensaje</th>
+            <th>Programada para</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="notifications-tbody">
+          <!-- filas generadas dinámicamente -->
+        </tbody>
+      </table>
+      <p id="empty-state" class="empty-state hidden">No hay notificaciones para mostrar.</p>
+      <p id="loading-state" class="loading-state hidden">Cargando notificaciones...</p>
+    </section>
+  </div>
+
+  <!-- Modal de creación / edición -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Nueva notificación</h2>
+        <button id="btn-close-modal" class="btn-icon">&times;</button>
+      </div>
+      <form id="notification-form">
+        <input type="hidden" id="notification-id" />
+
+        <label for="title">Título</label>
+        <input type="text" id="title" name="title" required maxlength="150" />
+
+        <label for="message">Mensaje</label>
+        <textarea id="message" name="message" rows="3" required></textarea>
+
+        <label for="scheduled_time">Fecha y hora de ejecución</label>
+        <input type="datetime-local" id="scheduled_time" name="scheduled_time" required />
+
+        <div id="form-error" class="form-error hidden"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-form" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de confirmación de eliminación -->
+  <div id="confirm-overlay" class="modal-overlay hidden">
+    <div class="modal modal-small">
+      <div class="modal-header">
+        <h2>Eliminar notificación</h2>
+      </div>
+      <p>¿Seguro que deseas eliminar esta notificación? Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button id="btn-cancel-delete" class="btn btn-secondary">Cancelar</button>
+        <button id="btn-confirm-delete" class="btn btn-danger">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
