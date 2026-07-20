@@ -1,11 +1,24 @@
 from fastapi import FastAPI
+
+# Router existente
 from controlador.controlador import router
 
-# Configuración de la aplicación FastAPI y la inclusión del enrutador para manejar las rutas de la API
+# Nuevos routers
+from controlador.tablero_controller import router as tablero_router
+from controlador.columna_controller import router as columna_router
 
+
+# Configuración de la aplicación FastAPI
 app = FastAPI(
     title="API de Gestion de Tareas - Team Delta",
     version="1.0.0"
 )
 
+# Router principal existente
 app.include_router(router)
+
+# CRUD de Tableros
+app.include_router(tablero_router)
+
+# CRUD de Columnas
+app.include_router(columna_router)
