@@ -49,8 +49,3 @@ class Tarea(Base):
         "Columna",
         back_populates="tareas"
     )
-
-    titulo: Mapped[str] = mapped_column(
-    String(150),
-    nullable=False
-)
