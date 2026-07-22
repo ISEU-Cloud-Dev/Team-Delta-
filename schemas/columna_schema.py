@@ -1,15 +1,16 @@
-from pydantic import BaseModel
 from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class ColumnaCreate(BaseModel):
-    nombre: str
-    posicion: int
+    nombre: str = Field(..., min_length=1, description="Nombre de la columna")
+    posicion: int = Field(..., ge=0, description="Posición de la columna dentro del tablero")
 
 
 class ColumnaUpdate(BaseModel):
-    nombre: Optional[str] = None
-    posicion: Optional[int] = None
+    nombre: Optional[str] = Field(default=None, min_length=1, description="Nombre de la columna")
+    posicion: Optional[int] = Field(default=None, ge=0, description="Posición de la columna dentro del tablero")
 
 
 class ColumnaResponse(BaseModel):

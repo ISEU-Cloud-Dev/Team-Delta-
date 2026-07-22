@@ -39,7 +39,3 @@ class Columna(Base):
         back_populates="columna",
         cascade="all, delete-orphan"
     )
-
-    posicion: Mapped[int] = mapped_column(
-    nullable=False
-    )

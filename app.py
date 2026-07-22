@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from auth.database import init_db
+
 # Router existente
 from controlador.controlador import router
 
@@ -7,6 +9,7 @@ from controlador.controlador import router
 from controlador.tablero_controller import router as tablero_router
 from controlador.columna_controller import router as columna_router
 from controlador.tarea_controller import router as tarea_router
+from controlador.auth_controlador import router as auth_router
 
 
 # Configuración de la aplicación FastAPI
@@ -14,6 +17,8 @@ app = FastAPI(
     title="API de Gestion de Tareas - Team Delta",
     version="1.0.0"
 )
+
+init_db()
 
 # Router principal existente
 app.include_router(router)
@@ -26,3 +31,6 @@ app.include_router(columna_router)
 
 # CRUD de Tareas
 app.include_router(tarea_router)
+
+# Autenticación
+app.include_router(auth_router)
