@@ -1,16 +1,17 @@
-from pydantic import BaseModel
 from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class TableroCreate(BaseModel):
-    nombre: str
-    descripcion: Optional[str] = None
-    usuario_id: int
+    nombre: str = Field(..., min_length=1, description="Nombre del tablero")
+    descripcion: Optional[str] = Field(default=None, description="Descripción opcional del tablero")
+    usuario_id: int = Field(..., gt=0, description="Identificador del usuario propietario")
 
 
 class TableroUpdate(BaseModel):
-    nombre: Optional[str] = None
-    descripcion: Optional[str] = None
+    nombre: Optional[str] = Field(default=None, min_length=1, description="Nombre del tablero")
+    descripcion: Optional[str] = Field(default=None, description="Descripción opcional del tablero")
 
 
 class TableroResponse(BaseModel):

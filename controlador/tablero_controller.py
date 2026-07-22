@@ -1,6 +1,4 @@
-from fastapi import APIRouter
-from fastapi import Depends
-from fastapi import HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from sqlalchemy.orm import Session
 
@@ -20,11 +18,12 @@ router = APIRouter(
 )
 
 
-@router.post("", response_model=TableroResponse)
+@router.post("", response_model=TableroResponse, status_code=status.HTTP_201_CREATED)
 def crear_tablero(
         tablero: TableroCreate,
         db: Session = Depends(get_db)
 ):
+    """Crear un nuevo tablero."""
     return TableroService.crear(db, tablero)
 
 
@@ -34,6 +33,7 @@ def obtener_tablero(
         tablero_id: int,
         db: Session = Depends(get_db)
 ):
+    """Consultar un tablero por ID."""
 
     tablero = TableroService.obtener(
         db,
@@ -53,6 +53,7 @@ def obtener_tablero(
 def listar_tableros(
         db: Session = Depends(get_db)
 ):
+    """Listar todos los tableros."""
     return TableroService.listar(db)
 
 
@@ -63,6 +64,7 @@ def actualizar_tablero(
         datos: TableroUpdate,
         db: Session = Depends(get_db)
 ):
+    """Actualizar los datos de un tablero."""
 
     tablero = TableroService.actualizar(
         db,
@@ -84,6 +86,7 @@ def eliminar_tablero(
         tablero_id: int,
         db: Session = Depends(get_db)
 ):
+    """Eliminar un tablero existente."""
 
     eliminado = TableroService.eliminar(
         db,
