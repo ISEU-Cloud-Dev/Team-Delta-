@@ -48,5 +48,6 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: dockerfile
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/team-delta-api:latest
