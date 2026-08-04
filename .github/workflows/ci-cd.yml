@@ -2,9 +2,17 @@ name: CI/CD
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
+      - develop
+      - feature/ci-cd
+
   pull_request:
-    branches: [main, master]
+    branches:
+      - main
+      - master
+      - develop
 
 jobs:
   test-and-build:
@@ -32,6 +40,6 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: Dockerfile
+          file: dockerfile
           push: false
           tags: team-delta-api:latest
