@@ -18,6 +18,12 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+
 init_db()
 
 # Router principal existente
