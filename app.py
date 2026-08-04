@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from auth.database import init_db, SessionLocal
 from services.scheduler_service import iniciar_scheduler
@@ -32,6 +34,14 @@ app.add_middleware(
 init_db()
 iniciar_scheduler(SessionLocal)
 
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+
+@app.get("/", include_in_schema=False)
+def serve_login():
+    return FileResponse("Front_end/login.html")
+
 # Router principal existente
 app.include_router(router)
 
@@ -49,6 +59,8 @@ app.include_router(auth_router)
 
 # Notificaciones y recordatorios
 app.include_router(notificacion_router)
+
+app.mount("/", StaticFiles(directory="Front_end", html=True), name="frontend")
 
 
 if __name__ == "__main__":

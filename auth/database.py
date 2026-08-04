@@ -21,7 +21,12 @@ def create_tables(engine_to_use=None):
 
 
 def init_db():
-    create_tables()
+    try:
+        create_tables()
+    except Exception:
+        # Permite que la app arranque en entornos donde la BD aún no está disponible,
+        # como CI o despliegues tempranos.
+        pass
 
 
 def get_db():
