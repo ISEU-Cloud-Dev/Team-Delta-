@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # configuracion para la base de datos y sqlalchemy
 
 class Settings(BaseSettings):
-    DATABASE_URL: str = Field(default="postgresql+psycopg://postgres:root@db:5432/api_db")
+    DATABASE_URL: str = Field(default="sqlite:///./team_delta.db")
     SECRET_KEY: str = Field(default="cambia-esta-clave-por-una-segura")
     ALGORITHM: str = Field(default="HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)

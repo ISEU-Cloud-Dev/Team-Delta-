@@ -45,7 +45,11 @@ class Tarea(Base):
         nullable=False
     )
 
+    responsable: Mapped[str] = mapped_column(String(100), nullable=True)
+    prioridad: Mapped[str] = mapped_column(String(20), nullable=True)
+
     columna = relationship(
         "Columna",
         back_populates="tareas"
     )
+    notificaciones = relationship("Notificacion", back_populates="tarea", cascade="all, delete-orphan")

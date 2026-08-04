@@ -5,137 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Acceso al Sistema</title>
   <link rel="stylesheet" href="style.css" />
-
-  <style>
-    /* Estilos para centrar la tarjeta en pantalla */
-    body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background-color: #f4f6f8;
-      font-family: Arial, sans-serif;
-    }
-
-    .card-container {
-      background: #ffffff;
-      width: 100%;
-      max-width: 400px;
-      padding: 2.5rem;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    }
-
-    /* Pestañas de Iniciar Sesión / Registrarse */
-    .tabs {
-      display: flex;
-      border-bottom: 2px solid #e5e7eb;
-      margin-bottom: 1.5rem;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 10px;
-      background: none;
-      border: none;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #6b7280;
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      transition: all 0.3s ease;
-    }
-
-    .tab-btn.active {
-      color: #2563eb;
-      border-bottom-color: #2563eb;
-    }
-
-    /* Mensaje de alerta para registro exitoso */
-    .alert-success {
-      background-color: #d1fae5;
-      color: #065f46;
-      padding: 0.75rem;
-      border-radius: 6px;
-      font-size: 0.875rem;
-      margin-bottom: 1rem;
-      border: 1px solid #a7f3d0;
-    }
-
-    /* Títulos y campos */
-    .form-title {
-      font-size: 1.5rem;
-      color: #111827;
-      margin-bottom: 0.25rem;
-    }
-
-    .form-subtitle {
-      font-size: 0.875rem;
-      color: #6b7280;
-      margin-bottom: 1.5rem;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .form-group label {
-      font-size: 0.875rem;
-      font-weight: bold;
-      color: #374151;
-    }
-
-    .form-group input {
-      padding: 0.75rem;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    .form-group input:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 0.75rem;
-      background-color: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 0.5rem;
-    }
-
-    .btn-submit:hover {
-      background-color: #1d4ed8;
-    }
-
-    .hidden {
-      display: none;
-    }
-  </style>
 </head>
 <body>
-
   <div class="card-container">
     <div class="tabs">
       <button id="tab-login" class="tab-btn active" type="button">Iniciar Sesión</button>
       <button id="tab-register" class="tab-btn" type="button">Registrarse</button>
     </div>
 
-    <div id="success-msg" class="alert-success hidden">
-      ¡Cuenta creada con éxito! Por favor inicia sesión.
-    </div>
+    <div id="success-msg" class="alert-success hidden">¡Cuenta creada con éxito! Por favor inicia sesión.</div>
+    <div id="error-msg" class="alert-error hidden"></div>
 
     <form id="form-login">
       <h2 class="form-title">Bienvenido de nuevo</h2>
@@ -159,8 +38,8 @@
       <p class="form-subtitle">Ingresa tus datos para registrarte</p>
 
       <div class="form-group">
-        <label for="reg-name">Nombre completo</label>
-        <input type="text" id="reg-name" placeholder="Tu Nombre" required />
+        <label for="reg-name">Nombre de usuario</label>
+        <input type="text" id="reg-name" placeholder="Tu usuario" required />
       </div>
 
       <div class="form-group">
@@ -178,55 +57,136 @@
   </div>
 
   <script>
+    const API_BASE_URL = "http://127.0.0.1:8000";
     const tabLogin = document.getElementById("tab-login");
     const tabRegister = document.getElementById("tab-register");
     const formLogin = document.getElementById("form-login");
     const formRegister = document.getElementById("form-register");
-    const successMsg = document.getElementById("success-msg");
+    const successMsgEl = document.getElementById("success-msg");
+    const errorMsgEl = document.getElementById("error-msg");
 
-    // Función para activar la vista de Login
+    function showError(msg) {
+      console.error("ERROR:", msg);
+      errorMsgEl.textContent = String(msg || "Error desconocido");
+      errorMsgEl.classList.remove("hidden");
+      successMsgEl.classList.add("hidden");
+    }
+
+    function showSuccess(msg) {
+      console.log("SUCCESS:", msg);
+      successMsgEl.textContent = String(msg || "Éxito");
+      successMsgEl.classList.remove("hidden");
+      errorMsgEl.classList.add("hidden");
+    }
+
+    function clearMessages() {
+      errorMsgEl.classList.add("hidden");
+      successMsgEl.classList.add("hidden");
+    }
+
     function showLoginView() {
       tabLogin.classList.add("active");
       tabRegister.classList.remove("active");
       formLogin.classList.remove("hidden");
       formRegister.classList.add("hidden");
+      clearMessages();
     }
 
-    // Cambiar a la pestaña de Registrarse
     tabRegister.addEventListener("click", () => {
       tabRegister.classList.add("active");
       tabLogin.classList.remove("active");
       formRegister.classList.remove("hidden");
       formLogin.classList.add("hidden");
-      successMsg.classList.add("hidden");
+      clearMessages();
     });
 
-    // Cambiar a la pestaña de Iniciar Sesión manualmente
     tabLogin.addEventListener("click", showLoginView);
 
-    // Evento de Registro -> Cambia a Iniciar Sesión
-    formRegister.addEventListener("submit", (e) => {
+    formRegister.addEventListener("submit", async (e) => {
       e.preventDefault();
+      clearMessages();
 
-      // Copiar el correo al formulario de login para mayor comodidad
-      const registeredEmail = document.getElementById("reg-email").value;
-      document.getElementById("login-email").value = registeredEmail;
+      const username = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim();
+      const password = document.getElementById("reg-password").value;
 
-      // Limpiar formulario de registro
-      formRegister.reset();
+      if (!username || !email || !password) {
+        showError("Por favor completa todos los campos");
+        return;
+      }
 
-      // Cambiar a la pestaña de Login y mostrar alerta
-      showLoginView();
-      successMsg.classList.remove("hidden");
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, email, password }),
+        });
+
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+
+        if (!response.ok) {
+          const errorText = data.detail || data.message || `Error ${response.status}`;
+          showError(errorText);
+          return;
+        }
+
+        showSuccess("¡Cuenta creada con éxito! Por favor inicia sesión.");
+        document.getElementById("login-email").value = email;
+        formRegister.reset();
+        setTimeout(showLoginView, 2000);
+      } catch (error) {
+        showError(error.message || "Error al registrarse");
+      }
     });
 
-    // Evento de Iniciar Sesión -> Manda a index.html
-    formLogin.addEventListener("submit", (e) => {
+    formLogin.addEventListener("submit", async (e) => {
       e.preventDefault();
-      localStorage.setItem("isLoggedIn", "true");
-      window.location.href = "index.html";
+      clearMessages();
+
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      if (!email || !password) {
+        showError("Por favor completa el correo y contraseña");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+
+        if (!response.ok) {
+          const errorText = data.detail || data.message || "Correo o contraseña incorrectos";
+          showError(errorText);
+          return;
+        }
+
+        if (!data.access_token) {
+          showError("No se recibió token de autenticación");
+          return;
+        }
+
+        localStorage.setItem("access_token", data.access_token);
+        window.location.href = "index.html";
+      } catch (error) {
+        showError(error.message || "Error al iniciar sesión");
+      }
     });
   </script>
-
 </body>
 </html>

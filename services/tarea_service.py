@@ -49,6 +49,15 @@ class TareaService:
 
         update_data = datos.model_dump(exclude_unset=True)
 
+        if "columna_id" in update_data and update_data["columna_id"] is not None:
+            nueva_columna_id = update_data["columna_id"]
+            columna = db.query(Columna).filter(
+                Columna.id == nueva_columna_id,
+                Columna.tablero_id == tarea.columna.tablero_id
+            ).first()
+            if not columna:
+                return None
+
         for key, value in update_data.items():
             setattr(tarea, key, value)
 

@@ -3,92 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Administración de Notificaciones</title>
+  <title>Tablero Kanban</title>
   <link rel="stylesheet" href="style.css" />
- />
 </head>
 <body>
-  <div class="app">
+  <div class="app-shell">
     <header class="app-header">
-      <h1>Notificaciones</h1>
-      <button id="btn-new" class="btn btn-primary">+ Nueva notificación</button>
+      <div>
+        <p class="eyebrow">Team Delta</p>
+        <h1>Tablero Kanban</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn btn-secondary">Actualizar</button>
+        <button id="btn-logout" class="btn btn-ghost">Cerrar sesión</button>
+      </div>
     </header>
 
-    <div id="alert-box" class="Alert hidden"></div>
-
-    <section class="filters">
-      <label for="filter-status">Filtrar por estado:</label>
-      <select id="filter-status">
-        <option value="">Todas</option>
-        <option value="pending">Pendiente</option>
-        <option value="executed">Ejecutada</option>
-        <option value="cancelled">Cancelada</option>
-        <option value="error">Error</option>
-      </select>
-      <button id="btn-refresh" class="btn btn-secondary">Actualizar</button>
-    </section>
-
-    <section id="list-section">
-      <table class="notifications-table">
-        <thead>
-          <tr>
-            <th>Título</th>
-            <th>Mensaje</th>
-            <th>Programada para</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody id="notifications-tbody">
-          <!-- filas generadas dinámicamente -->
-        </tbody>
-      </table>
-      <p id="empty-state" class="empty-state hidden">No hay notificaciones para mostrar.</p>
-      <p id="loading-state" class="loading-state hidden">Cargando notificaciones...</p>
-    </section>
-  </div>
-
-  <!-- Modal de creación / edición -->
-  <div id="modal-overlay" class="modal-overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="modal-title">Nueva notificación</h2>
-        <button id="btn-close-modal" class="btn-icon">&times;</button>
+    <section class="summary-card">
+      <div>
+        <h2>Gestión de tareas</h2>
+        <p>Visualiza tareas, cambia su estado y mantén tus recordatorios en una sola vista.</p>
       </div>
-      <form id="notification-form">
-        <input type="hidden" id="notification-id" />
+      <div id="status-message" class="status-message">Cargando tablero…</div>
+    </section>
 
-        <label for="title">Título</label>
-        <input type="text" id="title" name="title" required maxlength="150" />
+    <section class="summary-card">
+      <div>
+        <h3>Notificaciones</h3>
+        <p>Los recordatorios se generan desde el backend y se muestran aquí.</p>
+      </div>
+      <button id="btn-notifications" class="btn btn-secondary" type="button">Generar recordatorios</button>
+      <div id="notifications-list" class="status-message">Cargando notificaciones…</div>
+    </section>
 
-        <label for="message">Mensaje</label>
-        <textarea id="message" name="message" rows="3" required></textarea>
-
-        <label for="scheduled_time">Fecha y hora de ejecución</label>
-        <input type="datetime-local" id="scheduled_time" name="scheduled_time" required />
-
-        <div id="form-error" class="form-error hidden"></div>
-
-        <div class="modal-actions">
-          <button type="button" id="btn-cancel-form" class="btn btn-secondary">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
+    <section class="board-layout">
+      <form id="task-form" class="task-form">
+        <h3>Nueva tarea</h3>
+        <label>Título
+          <input type="text" id="task-title" required />
+        </label>
+        <label>Descripción
+          <textarea id="task-description" rows="3" required></textarea>
+        </label>
+        <label>Fecha de vencimiento
+          <input type="datetime-local" id="task-due" required />
+        </label>
+        <label>Responsable
+          <input type="text" id="task-responsible" />
+        </label>
+        <label>Prioridad
+          <select id="task-priority">
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </label>
+        <label>Columna inicial
+          <select id="task-column"></select>
+        </label>
+        <button type="submit" class="btn btn-primary">Crear tarea</button>
       </form>
-    </div>
-  </div>
 
-  <!-- Modal de confirmación de eliminación -->
-  <div id="confirm-overlay" class="modal-overlay hidden">
-    <div class="modal modal-small">
-      <div class="modal-header">
-        <h2>Eliminar notificación</h2>
-      </div>
-      <p>¿Seguro que deseas eliminar esta notificación? Esta acción no se puede deshacer.</p>
-      <div class="modal-actions">
-        <button id="btn-cancel-delete" class="btn btn-secondary">Cancelar</button>
-        <button id="btn-confirm-delete" class="btn btn-danger">Eliminar</button>
-      </div>
-    </div>
+      <div id="board-columns" class="board-columns"></div>
+    </section>
   </div>
 
   <script src="app.js"></script>
