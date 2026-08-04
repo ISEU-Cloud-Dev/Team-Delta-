@@ -1,301 +1,252 @@
-/**
- * Frontend dinámico de administración de notificaciones.
- * Consume la API REST del backend (FastAPI + APScheduler).
- *
- * Endpoints esperados:
- *   GET    /api/notifications?status=<status>
- *   POST   /api/notifications
- *   GET    /api/notifications/:id
- *   PUT    /api/notifications/:id
- *   DELETE /api/notifications/:id
- */
+const API_BASE_URL = "http://127.0.0.1:8000";
 
-// Verificar si el usuario ha iniciado sesión al cargar la página
-document.addEventListener("DOMContentLoaded", () => {
-  const loginForm = document.getElementById("login-form");
+let currentBoard = null;
+let columns = [];
+let allTasks = [];
 
-  if (loginForm) {
-    loginForm.addEventListener("submit", (e) => {
-      // 1. Evita que el navegador recargue la página por defecto
-      e.preventDefault();
+const boardColumns = document.getElementById("board-columns");
+const taskForm = document.getElementById("task-form");
+const statusMessage = document.getElementById("status-message");
+const taskColumnSelect = document.getElementById("task-column");
+const notificationsList = document.getElementById("notifications-list");
 
-      // 2. (Opcional) Guardar un estado para saber que ya se inició sesión
-      localStorage.setItem("isLoggedIn", "true");
-
-      // 3. Redirigir a tu vista principal
-      window.location.href = "index.html";
-    });
-  }
-});
-
-
-const API_BASE_URL = "/api/notifications";
-
-const STATUS_LABELS = {
-  pending: "Pendiente",
-  executed: "Ejecutada",
-  cancelled: "Cancelada",
-  error: "Error",
-};
-
-// ---------- Referencias al DOM ----------
-const tbody = document.getElementById("notifications-tbody");
-const emptyState = document.getElementById("empty-state");
-const loadingState = document.getElementById("loading-state");
-const alertBox = document.getElementById("alert-box");
-const filterStatus = document.getElementById("filter-status");
-
-const btnNew = document.getElementById("btn-new");
-const btnRefresh = document.getElementById("btn-refresh");
-
-const modalOverlay = document.getElementById("modal-overlay");
-const modalTitle = document.getElementById("modal-title");
-const notificationForm = document.getElementById("notification-form");
-const formError = document.getElementById("form-error");
-const btnCloseModal = document.getElementById("btn-close-modal");
-const btnCancelForm = document.getElementById("btn-cancel-form");
-
-const confirmOverlay = document.getElementById("confirm-overlay");
-const btnCancelDelete = document.getElementById("btn-cancel-delete");
-const btnConfirmDelete = document.getElementById("btn-confirm-delete");
-
-let pendingDeleteId = null;
-
-// ---------- Utilidades ----------
-
-function showAlert(message, type = "error") {
-  alertBox.textContent = message;
-  alertBox.className = `alert alert-${type}`;
-  alertBox.classList.remove("hidden");
-  window.clearTimeout(showAlert._timeout);
-  showAlert._timeout = window.setTimeout(() => {
-    alertBox.classList.add("hidden");
-  }, 5000);
+function getAuthHeaders() {
+  const token = localStorage.getItem("access_token");
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
-function formatDateForDisplay(isoString) {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
-  return date.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...(options.headers || {}),
+    },
   });
-}
 
-// datetime-local necesita "YYYY-MM-DDTHH:mm" en hora local
-function isoToDatetimeLocalValue(isoString) {
-  const date = new Date(isoString);
-  const offsetMs = date.getTimezoneOffset() * 60000;
-  const local = new Date(date.getTime() - offsetMs);
-  return local.toISOString().slice(0, 16);
-}
-
-function datetimeLocalValueToIso(value) {
-  // El input entrega hora local; Date la interpreta como local y toISOString la pasa a UTC
-  return new Date(value).toISOString();
-}
-
-async function apiRequest(path, options = {}) {
-  let response;
-  try {
-    response = await fetch(path, {
-      headers: { "Content-Type": "application/json" },
-      ...options,
-    });
-  } catch (networkError) {
-    throw new Error("No se pudo conectar con el servidor. Verifica tu conexión.");
-  }
-
-  let body = null;
   const text = await response.text();
+  let body = null;
   if (text) {
     try {
       body = JSON.parse(text);
-    } catch (_) {
+    } catch {
       body = null;
     }
   }
 
   if (!response.ok) {
-    const detail = (body && (body.detail || body.message)) || `Error ${response.status}`;
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    throw new Error(body?.detail || body?.message || `Error ${response.status}`);
   }
 
   return body;
 }
 
-// ---------- Render ----------
-
-function renderNotifications(notifications) {
-  tbody.innerHTML = "";
-
-  if (!notifications || notifications.length === 0) {
-    emptyState.classList.remove("hidden");
-    return;
+async function ensureSession() {
+  const token = localStorage.getItem("access_token");
+  if (!token) {
+    window.location.replace("login.html");
+    return false;
   }
-  emptyState.classList.add("hidden");
 
-  for (const n of notifications) {
-    const tr = document.createElement("tr");
+  try {
+    await request("/auth/me");
+    return true;
+  } catch (error) {
+    localStorage.removeItem("access_token");
+    window.location.replace("login.html");
+    return false;
+  }
+}
 
-    tr.innerHTML = `
-      <td data-label="Título">${escapeHtml(n.title)}</td>
-      <td data-label="Mensaje">${escapeHtml(n.message)}</td>
-      <td data-label="Programada para">${formatDateForDisplay(n.scheduled_time)}</td>
-      <td data-label="Estado">
-        <span class="status-badge status-${n.status}">${STATUS_LABELS[n.status] || n.status}</span>
-      </td>
-      <td data-label="Acciones">
-        <div class="row-actions">
-          <button class="btn btn-secondary btn-edit" data-id="${n.id}">Editar</button>
-          <button class="btn btn-danger btn-delete" data-id="${n.id}">Eliminar</button>
-        </div>
-      </td>
+async function initBoard() {
+  const currentUser = await request("/auth/me");
+  const boards = await request("/tableros");
+  const userBoards = boards.filter((board) => board.usuario_id === currentUser.id);
+
+  if (userBoards.length > 0) {
+    currentBoard = userBoards[0];
+  } else {
+    currentBoard = await request("/tableros", {
+      method: "POST",
+      body: JSON.stringify({
+        nombre: "Tablero principal",
+        descripcion: "Tablero gestionado desde el frontend",
+        usuario_id: currentUser.id,
+      }),
+    });
+  }
+
+  columns = await request(`/tableros/${currentBoard.id}/columnas`);
+  if (!columns.length) {
+    const defaults = [
+      { nombre: "Por hacer", posicion: 1 },
+      { nombre: "En progreso", posicion: 2 },
+      { nombre: "Hecho", posicion: 3 },
+    ];
+
+    columns = [];
+    for (const column of defaults) {
+      const created = await request(`/tableros/${currentBoard.id}/columnas`, {
+        method: "POST",
+        body: JSON.stringify(column),
+      });
+      columns.push(created);
+    }
+  }
+
+  populateColumnOptions();
+  await loadTasks();
+}
+
+async function loadTasks() {
+  const taskMap = {};
+  for (const column of columns) {
+    taskMap[column.id] = await request(`/tareas/columnas/${column.id}`);
+  }
+  allTasks = Object.values(taskMap).flat();
+  renderBoard(taskMap);
+}
+
+function populateColumnOptions() {
+  taskColumnSelect.innerHTML = "";
+  columns.forEach((column) => {
+    const option = document.createElement("option");
+    option.value = column.id;
+    option.textContent = column.nombre;
+    taskColumnSelect.appendChild(option);
+  });
+}
+
+function renderBoard(taskMap) {
+  if (!boardColumns) return;
+
+  boardColumns.innerHTML = "";
+  columns.forEach((column) => {
+    const colCard = document.createElement("section");
+    colCard.className = "column-card";
+
+    const tasks = (taskMap[column.id] || []).sort((a, b) => a.id - b.id);
+    colCard.innerHTML = `
+      <div class="column-header">
+        <h3>${column.nombre}</h3>
+        <span>${tasks.length}</span>
+      </div>
+      <div class="task-list"></div>
     `;
 
-    tbody.appendChild(tr);
-  }
+    const taskList = colCard.querySelector(".task-list");
+    tasks.forEach((task) => {
+      const taskCard = document.createElement("article");
+      taskCard.className = "task-card";
+      taskCard.innerHTML = `
+        <div class="task-title-row">
+          <strong>${task.titulo}</strong>
+          <span class="priority">${task.prioridad || "Media"}</span>
+        </div>
+        <p>${task.descripcion}</p>
+        <div class="task-meta">
+          <span>Responsable: ${task.responsable || "Sin asignar"}</span>
+          <span>Vence: ${task.fecha_vencimiento ? new Date(task.fecha_vencimiento).toLocaleString() : "Sin fecha"}</span>
+        </div>
+        <label class="move-label">Mover a
+          <select class="task-move" data-id="${task.id}">
+            ${columns.map((option) => `<option value="${option.id}" ${option.id === column.id ? "selected" : ""}>${option.nombre}</option>`).join("")}
+          </select>
+        </label>
+      `;
 
-  tbody.querySelectorAll(".btn-edit").forEach((btn) => {
-    btn.addEventListener("click", () => openEditModal(btn.dataset.id));
+      taskCard.querySelector(".task-move").addEventListener("change", (event) => {
+        moveTask(task.id, event.target.value);
+      });
+      taskList.appendChild(taskCard);
+    });
+
+    boardColumns.appendChild(colCard);
   });
-  tbody.querySelectorAll(".btn-delete").forEach((btn) => {
-    btn.addEventListener("click", () => openDeleteConfirm(btn.dataset.id));
-  });
+
+  statusMessage.textContent = `Tablero cargado · ${allTasks.length} tareas visibles`;
 }
 
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str ?? "";
-  return div.innerHTML;
-}
-
-// ---------- Carga de datos ----------
-
-async function loadNotifications() {
-  loadingState.classList.remove("hidden");
-  tbody.innerHTML = "";
-  emptyState.classList.add("hidden");
-
-  try {
-    const status = filterStatus.value;
-    const query = status ? `?status=${encodeURIComponent(status)}` : "";
-    const data = await apiRequest(`${API_BASE_URL}${query}`);
-    renderNotifications(data);
-  } catch (err) {
-    showAlert(`No se pudieron cargar las notificaciones: ${err.message}`);
-  } finally {
-    loadingState.classList.add("hidden");
-  }
-}
-
-// ---------- Modal crear/editar ----------
-
-function openCreateModal() {
-  modalTitle.textContent = "Nueva notificación";
-  notificationForm.reset();
-  document.getElementById("notification-id").value = "";
-  formError.classList.add("hidden");
-  modalOverlay.classList.remove("hidden");
-}
-
-async function openEditModal(id) {
-  formError.classList.add("hidden");
-  try {
-    const n = await apiRequest(`${API_BASE_URL}/${id}`);
-    modalTitle.textContent = "Editar notificación";
-    document.getElementById("notification-id").value = n.id;
-    document.getElementById("title").value = n.title;
-    document.getElementById("message").value = n.message;
-    document.getElementById("scheduled_time").value = isoToDatetimeLocalValue(n.scheduled_time);
-    modalOverlay.classList.remove("hidden");
-  } catch (err) {
-    showAlert(`No se pudo cargar la notificación: ${err.message}`);
-  }
-}
-
-function closeModal() {
-  modalOverlay.classList.add("hidden");
-}
-
-async function handleFormSubmit(event) {
+async function createTask(event) {
   event.preventDefault();
-  formError.classList.add("hidden");
-
-  const id = document.getElementById("notification-id").value;
   const payload = {
-    title: document.getElementById("title").value.trim(),
-    message: document.getElementById("message").value.trim(),
-    scheduled_time: datetimeLocalValueToIso(document.getElementById("scheduled_time").value),
+    titulo: document.getElementById("task-title").value.trim(),
+    descripcion: document.getElementById("task-description").value.trim(),
+    fecha_vencimiento: new Date(document.getElementById("task-due").value).toISOString(),
+    responsable: document.getElementById("task-responsible").value.trim(),
+    prioridad: document.getElementById("task-priority").value,
+    completada: false,
   };
 
+  const columnId = taskColumnSelect.value;
+  await request(`/tareas/tableros/${currentBoard.id}/columnas/${columnId}`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+  taskForm.reset();
+  await loadTasks();
+}
+
+async function moveTask(taskId, targetColumnId) {
+  await request(`/tareas/${taskId}`, {
+    method: "PUT",
+    body: JSON.stringify({ columna_id: Number(targetColumnId) }),
+  });
+  await loadTasks();
+}
+
+async function loadNotifications() {
+  if (!notificationsList) return;
+
   try {
-    if (id) {
-      await apiRequest(`${API_BASE_URL}/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-      showAlert("Notificación actualizada correctamente.", "success");
-    } else {
-      await apiRequest(API_BASE_URL, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      showAlert("Notificación creada correctamente.", "success");
+    const notifications = await request("/notificaciones");
+    if (!Array.isArray(notifications) || !notifications.length) {
+      notificationsList.innerHTML = "<p>No hay notificaciones por ahora.</p>";
+      return;
     }
-    closeModal();
-    await loadNotifications();
-  } catch (err) {
-    formError.textContent = err.message;
-    formError.classList.remove("hidden");
+
+    notificationsList.innerHTML = notifications
+      .slice(0, 5)
+      .map((item) => `<div class="task-card"><strong>${item.estado || "Pendiente"}</strong><p>${item.mensaje}</p></div>`)
+      .join("");
+  } catch (error) {
+    notificationsList.innerHTML = `<p>No se pudieron cargar las notificaciones.</p>`;
   }
 }
 
-// ---------- Confirmación de borrado ----------
-
-function openDeleteConfirm(id) {
-  pendingDeleteId = id;
-  confirmOverlay.classList.remove("hidden");
+async function refreshDashboard() {
+  statusMessage.textContent = "Actualizando tablero…";
+  await initBoard();
+  await loadNotifications();
 }
 
-function closeDeleteConfirm() {
-  pendingDeleteId = null;
-  confirmOverlay.classList.add("hidden");
-}
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!(await ensureSession())) return;
 
-async function confirmDelete() {
-  if (!pendingDeleteId) return;
-  try {
-    await apiRequest(`${API_BASE_URL}/${pendingDeleteId}`, { method: "DELETE" });
-    showAlert("Notificación eliminada correctamente.", "success");
-    closeDeleteConfirm();
-    await loadNotifications();
-  } catch (err) {
-    showAlert(`No se pudo eliminar la notificación: ${err.message}`);
-    closeDeleteConfirm();
-  }
-}
+  taskForm.addEventListener("submit", createTask);
+  document.getElementById("btn-refresh").addEventListener("click", refreshDashboard);
+  document.getElementById("btn-logout").addEventListener("click", () => {
+    localStorage.removeItem("access_token");
+    window.location.replace("login.html");
+  });
+  document.getElementById("btn-notifications").addEventListener("click", async () => {
+    try {
+      await request("/notificaciones/recordatorios", { method: "POST" });
+      await loadNotifications();
+      statusMessage.textContent = "Recordatorios generados";
+    } catch (error) {
+      statusMessage.textContent = error.message;
+    }
+  });
 
-// ---------- Eventos ----------
-
-btnNew.addEventListener("click", openCreateModal);
-btnRefresh.addEventListener("click", loadNotifications);
-filterStatus.addEventListener("change", loadNotifications);
-
-btnCloseModal.addEventListener("click", closeModal);
-btnCancelForm.addEventListener("click", closeModal);
-modalOverlay.addEventListener("click", (e) => {
-  if (e.target === modalOverlay) closeModal();
+  await initBoard();
+  await loadNotifications();
+  setInterval(() => {
+    refreshDashboard().catch(() => {});
+  }, 30000);
 });
-
-notificationForm.addEventListener("submit", handleFormSubmit);
-
-btnCancelDelete.addEventListener("click", closeDeleteConfirm);
-btnConfirmDelete.addEventListener("click", confirmDelete);
-confirmOverlay.addEventListener("click", (e) => {
-  if (e.target === confirmOverlay) closeDeleteConfirm();
-});
-
-// ---------- Inicio ----------
-document.addEventListener("DOMContentLoaded", loadNotifications);
 
