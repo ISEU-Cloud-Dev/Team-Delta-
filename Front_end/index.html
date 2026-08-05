@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tablero Kanban</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Team Delta</p>
+        <h1>Tablero Kanban</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn btn-secondary">Actualizar</button>
+        <button id="btn-logout" class="btn btn-ghost">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <section class="summary-card">
+      <div>
+        <h2>Gestión de tareas</h2>
+        <p>Visualiza tareas, cambia su estado y mantén tus recordatorios en una sola vista.</p>
+      </div>
+      <div id="status-message" class="status-message">Cargando tablero…</div>
+    </section>
+
+    <section class="summary-card">
+      <div>
+        <h3>Notificaciones</h3>
+        <p>Los recordatorios se generan desde el backend y se muestran aquí.</p>
+      </div>
+      <button id="btn-notifications" class="btn btn-secondary" type="button">Generar recordatorios</button>
+      <div id="notifications-list" class="status-message">Cargando notificaciones…</div>
+    </section>
+
+    <section class="board-layout">
+      <form id="task-form" class="task-form">
+        <h3>Nueva tarea</h3>
+        <label>Título
+          <input type="text" id="task-title" required />
+        </label>
+        <label>Descripción
+          <textarea id="task-description" rows="3" required></textarea>
+        </label>
+        <label>Fecha de vencimiento
+          <input type="datetime-local" id="task-due" required />
+        </label>
+        <label>Responsable
+          <input type="text" id="task-responsible" />
+        </label>
+        <label>Prioridad
+          <select id="task-priority">
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </label>
+        <label>Columna inicial
+          <select id="task-column"></select>
+        </label>
+        <button type="submit" class="btn btn-primary">Crear tarea</button>
+      </form>
+
+      <div id="board-columns" class="board-columns"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
