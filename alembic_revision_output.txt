@@ -1,0 +1,19 @@
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.checkconstraint_byname
+INFO  [alembic.autogenerate.compare.tables] Detected added table 'usuarios'
+INFO  [alembic.autogenerate.compare.constraints] Detected added index 'ix_usuarios_email' on '('email',)'
+INFO  [alembic.autogenerate.compare.constraints] Detected added index 'ix_usuarios_id' on '('id',)'
+INFO  [alembic.autogenerate.compare.constraints] Detected added index 'ix_usuarios_username' on '('username',)'
+INFO  [alembic.autogenerate.compare.tables] Detected added table 'tableros'
+INFO  [alembic.autogenerate.compare.tables] Detected added table 'columnas'
+INFO  [alembic.autogenerate.compare.tables] Detected added table 'tareas'
+INFO  [alembic.autogenerate.compare.tables] Detected added table 'notificaciones'
+  Generating /Users/fabiomoreno/GitIsima/Team-
+  Delta-/alembic/versions/04f1bf9e7911_initial_schema.py ...  done
