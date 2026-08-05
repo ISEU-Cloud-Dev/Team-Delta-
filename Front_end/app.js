@@ -8,6 +8,7 @@ const boardColumns = document.getElementById("board-columns");
 const taskForm = document.getElementById("task-form");
 const statusMessage = document.getElementById("status-message");
 const taskColumnSelect = document.getElementById("task-column");
+const tabLogin = document.getElementById("tab-login");   
 const notificationsList = document.getElementById("notifications-list");
 
 function getAuthHeaders() {
